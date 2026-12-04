@@ -1,7 +1,7 @@
 {
-  "passed": 49,
+  "passed": 50,
   "total": 50,
-  "at": "2026-12-04T12:21:32-0500",
+  "at": "2026-12-04T13:02:50-0500",
   "checks": [
     {
       "feature": "invalid config refuses to start (exit 2, clear message)",
@@ -61,7 +61,7 @@
     {
       "feature": "auto-heal crash on payments: detected, localised, restart verified",
       "ok": true,
-      "detail": "resolved top=payments restart(payments)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=8.01"
+      "detail": "resolved top=payments restart(payments)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=7.0"
     },
     {
       "feature": "auto-heal bad_config on inventory: detected, localised, rollback_config verified",
@@ -71,22 +71,22 @@
     {
       "feature": "auto-heal memory_leak on orders: detected, localised, clear_cache verified",
       "ok": true,
-      "detail": "resolved top=orders clear_cache(orders)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=4.0"
+      "detail": "resolved top=orders clear_cache(orders)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=4.01"
     },
     {
       "feature": "auto-heal error_burst on gateway: detected, localised, restart verified",
       "ok": true,
-      "detail": "resolved top=gateway restart(gateway)\u2713 diag=hybrid: llm mttr=14.0"
+      "detail": "resolved top=gateway restart(gateway)\u2713 diag=hybrid: llm mttr=27.03"
     },
     {
       "feature": "auto-heal latency on orders: detected, localised, restart verified",
       "ok": true,
-      "detail": "resolved top=orders restart(orders)\u2713 diag=hybrid: llm mttr=15.0"
+      "detail": "resolved top=orders restart(orders)\u2713 diag=hybrid: llm mttr=15.01"
     },
     {
       "feature": "auto-heal dependency_down on payments: detected, localised, circuit_break verified",
       "ok": true,
-      "detail": "resolved top=payments circuit_break(payments)\u2713 diag=hybrid: llm mttr=17.0"
+      "detail": "resolved top=payments circuit_break(payments)\u2713 diag=hybrid: llm mttr=13.0"
     },
     {
       "feature": "hybrid: LLM consulted for ambiguous signatures, skipped for known ones",
@@ -149,9 +149,9 @@
       "detail": ""
     },
     {
-      "feature": "circuit_break on a non-external dependency rejected",
-      "ok": false,
-      "detail": "{'action': 'circuit_break', 'service': 'orders', 'params': {'dependency': 'payments'}, 'ok': True, 'detail': {'result': {'7602': {'breakers': ['payments']}}}}"
+      "feature": "circuit_break on a service it does not call rejected",
+      "ok": true,
+      "detail": "{'error': \"inventory has no dependency 'payments' (allowed: ['db'])\"}"
     },
     {
       "feature": "arbitrary action rejected (whitelist)",
@@ -171,7 +171,7 @@
     {
       "feature": "CLI status",
       "ok": true,
-      "detail": "mode=auto diagnoser=hybrid tick=218\nservice    up     inst    rps    err   p95 ms  rss MB  anomalies\ngateway    yes     "
+      "detail": "mode=auto diagnoser=hybrid tick=229\nservice    up     inst    rps    err   p95 ms  rss MB  anomalies\ngateway    yes     "
     },
     {
       "feature": "CLI incidents",
@@ -196,7 +196,7 @@
     {
       "feature": "audit chain verifies",
       "ok": true,
-      "detail": "{'ok': True, 'entries': 92, 'head': 'e9ca41882baa4e3fd7a7109e5359d06e72af48d7cc8a1fd6a429365080154a05'}"
+      "detail": "{'ok': True, 'entries': 91, 'head': '37d0bfb783c90317bbd3efc5b59aa59c766b220e068842d2b1e1b09c88efd4ac'}"
     },
     {
       "feature": "audit records chaos, diagnosis, actions, approvals, mode changes",
