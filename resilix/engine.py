@@ -75,7 +75,8 @@ class Engine:
             if clean and self.clean_streak[svc] >= 3:
                 self.collector.learn_templates(svc, snap)
             if clean and self.clean_streak[svc] * self.s.poll_s >= self.s.good_config_after_s:
-                if configstore.mark_good(svc):
+                since = time.time() - self.clean_streak[svc] * self.s.poll_s
+                if configstore.mark_good(svc, since, self.s.good_config_after_s, snap.get("config_version")):
                     self.audit.write("config_marked_good", service=svc, version=snap.get("config_version"))
         self.tick_event.set()
         self.tick_event = asyncio.Event()

@@ -46,9 +46,18 @@ def write(service: str, config: dict, source: str, good: bool = False) -> int:
     return ver
 
 
-def mark_good(service: str) -> bool:
+def mark_good(
+    service: str, healthy_since: float | None = None, min_age_s: float = 0.0, loaded_version: int | None = None
+) -> bool:
+    """Mark the current version known-good. With healthy_since/min_age_s, only if the service has been healthy for
+    min_age_s *under this version* (health that started before the version was written does not count), and,
+    if loaded_version is given, only if the service actually runs this version."""
     cur = current(service)
     if not cur or cur.get("good"):
+        return False
+    if loaded_version is not None and loaded_version != cur["version"]:
+        return False
+    if healthy_since is not None and time.time() - max(healthy_since, cur["ts"]) < min_age_s:
         return False
     cur["good"] = True
     p = T.config_path(service)

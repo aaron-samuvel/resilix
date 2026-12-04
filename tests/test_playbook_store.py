@@ -129,3 +129,15 @@ def test_settings_validation(env):
 def test_settings_keys():
     s = Settings(_env_file=None, api_keys="adminkey123:admin,viewkey123:viewer")
     assert s.keys() == {"adminkey123": "admin", "viewkey123": "viewer"}
+
+
+def test_new_config_not_marked_good_by_health_from_before_it(datadir):
+    import time as _t
+
+    configstore.init_defaults()
+    v = configstore.write("orders", {"pool_size": 0, "timeout_ms": 1000}, source="deploy")
+    healthy_since = _t.time() - 600  # healthy for 10 min, but under the PREVIOUS version
+    assert not configstore.mark_good("orders", healthy_since, 15.0, loaded_version=v)
+    assert not configstore.current("orders")["good"]
+    assert not configstore.mark_good("orders", None, 0.0, loaded_version=v - 1)  # service still runs the old version
+    assert configstore.mark_good("orders", None, 0.0, loaded_version=v)
