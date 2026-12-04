@@ -67,30 +67,32 @@ class RuleDiagnoser:
         ch = e["last_config_change"]
         recent_change = bool(ch and not ch["verified_good"] and ch["seconds_ago"] < RECENT_CONFIG_S)
         ext = T.SERVICES[s]["external"]
-        c: list[tuple[str, dict]] = []
+        c: list[tuple[str, dict, str]] = []
         if "probe_down" in sig or e["health"].split("/")[0] == "0":
-            c += [("restart", {})]
+            c += [("restart", {}, "rule: health probe failing -> restart (liveness policy)")]
         elif recent_change and (e["self_error_rate"] >= 0.05 or "error_rate" in sig):
-            c += [("rollback_config", {}), ("restart", {})]
+            why = "rule: errors started after an unverified config change"
+            c += [("rollback_config", {}, why + " -> roll back"), ("restart", {}, why + "; rollback failed -> restart")]
         elif sig & {"rss_growth", "rss_mb"}:
-            c += [("clear_cache", {}), ("restart", {})]
+            c += [
+                ("clear_cache", {}, "rule: memory growth -> clear cache"),
+                ("restart", {}, "rule: memory still high -> restart"),
+            ]
         elif e["self_error_rate"] >= 0.05 or sig & {"error_rate", "log_error_rate", "new_log_template"}:
-            c += [("restart", {})]
+            c += [("restart", {}, "rule: errors originate in this service -> restart to reset in-process state")]
             if ext:
-                c += [("circuit_break", {"dependency": ext})]
-            c += [("rollback_config", {})]
+                c += [
+                    ("circuit_break", {"dependency": ext}, f"rule: errors persist -> isolate external dependency {ext}")
+                ]
+            c += [("rollback_config", {}, "rule: errors persist -> roll back to the last known-good config")]
         elif "p95_ms" in sig or any("exclusive p95" in x for x in e["localiser_evidence"]):
-            c += [("restart", {}), ("scale", {})]
+            c += [
+                ("restart", {}, "rule: time is spent inside this service -> restart"),
+                ("scale", {}, "rule: still slow -> add a replica"),
+            ]
         else:
-            c += [("restart", {})]
-        reason = {
-            "restart": "rule: liveness/error policy -> restart",
-            "rollback_config": "rule: errors started after an unverified config change -> roll back",
-            "clear_cache": "rule: memory growth -> clear cache",
-            "circuit_break": "rule: errors persist -> isolate the external dependency",
-            "scale": "rule: latency -> add a replica",
-        }
-        return [{"service": s, "action": a, "params": p, "why": reason.get(a, "rule")} for a, p in c]
+            c += [("restart", {}, "rule: anomalous with no specific signature -> restart")]
+        return [{"service": s, "action": a, "params": p, "why": why} for a, p, why in c]
 
     @staticmethod
     def confident(ev: dict) -> bool:
