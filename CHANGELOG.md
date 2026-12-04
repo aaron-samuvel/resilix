@@ -12,3 +12,4 @@ First release.
 - Operations: REST API with admin and viewer API keys, dashboard, CLI, hash-chained audit log, Prometheus metrics, JSON logs,
   probes, graceful shutdown, strict config validation, SQLite with versioned migrations, Dockerfile and Compose.
 - Evaluation harness (no healing / rules / LLM / hybrid), charts, live feature check, and a GitHub Pages site with incident replay.
+- Evaluation results (192 fault-injection trials, four strategies), `RESULTS.md`, charts and site data. `evaluate.py --shard` runs parts of the trial sequence in parallel.

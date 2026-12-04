@@ -95,7 +95,18 @@ is validated at start-up, and an invalid setting makes the process exit with cod
 ## Results
 
 <!-- RESULTS:START -->
-Results will appear here after the evaluation finishes.
+Measured on 192 fault-injection trials (48 per strategy, 6 fault types), full tables in [RESULTS.md](RESULTS.md):
+
+| | no healing | rule-based | AI (LLM) | hybrid |
+|---|---|---|---|---|
+| recovered within 60 s | 0.0% | 100.0% | 100.0% | 100.0% |
+| detection · top-1 · top-3 | 100.0% · 100.0% · 100.0% | 100.0% · 100.0% · 100.0% | 100.0% · 100.0% · 100.0% | 100.0% · 100.0% · 100.0% |
+| MTTD median | 1.25 s | 1.87 s | 1.61 s | 1.92 s |
+| MTTR median | – | 9.43 s | 18.92 s | 12.14 s |
+| first action correct | – | 83.3% | 100.0% | 100.0% |
+| false alarms (120 s fault-free each) | 0 | 0 | 0 | 0 |
+
+This is a small synthetic system and the faults are the ones the playbook was built for; read the caveats in RESULTS.md.
 <!-- RESULTS:END -->
 
 Full tables, per-fault numbers, charts and caveats are in [RESULTS.md](RESULTS.md). Recorded incidents can be replayed on the

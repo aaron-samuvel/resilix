@@ -63,9 +63,10 @@ def plan(trials: int, seed: int) -> list[tuple[str, str]]:
 
 
 class Plane:
-    def __init__(self, strategy: str, port: int, tmp: Path):
+    def __init__(self, strategy: str, port: int, tmp: Path, name: str | None = None):
         self.port, self.base = port, f"http://127.0.0.1:{port}"
-        data = tmp / strategy
+        name = name or strategy
+        data = tmp / name
         shutil.rmtree(data, ignore_errors=True)
         env = {
             **os.environ,
@@ -80,7 +81,7 @@ class Plane:
             "LOG_FORMAT": "json",
             **STRATEGIES[strategy],
         }
-        self.log = open(tmp / f"{strategy}.log", "w")  # noqa: SIM115
+        self.log = open(tmp / f"{name}.log", "w")  # noqa: SIM115
         self.p = subprocess.Popen(
             [sys.executable, "-m", "resilix.app"], cwd=ROOT, env=env, stdout=self.log, stderr=self.log
         )
@@ -93,7 +94,7 @@ class Plane:
                 pass
             time.sleep(1)
         else:
-            raise SystemExit(f"{strategy}: control plane did not start; see {tmp}/{strategy}.log")
+            raise SystemExit(f"{strategy}: control plane did not start; see {tmp}/{name}.log")
 
     def stop(self):
         self.p.send_signal(signal.SIGTERM)
@@ -191,6 +192,12 @@ def main():
     ap.add_argument("--quiet-s", type=float, default=120)
     ap.add_argument("--timeout", type=float, default=60)
     ap.add_argument("--fresh", action="store_true", help="discard previous trials.csv")
+    ap.add_argument(
+        "--shard",
+        default="0/1",
+        help="I/N: run only trials k with k %% N == I (own control plane; "
+        "shards can run in parallel on different --port values; shard 0 also does the quiet period)",
+    )
     a = ap.parse_args()
     RESULTS.mkdir(exist_ok=True)
     tpath, qpath = RESULTS / "trials.csv", RESULTS / "quiet.csv"
@@ -204,14 +211,16 @@ def main():
     seq = plan(a.trials, a.seed)
     tmp = Path("/tmp/resilix_eval")
     tmp.mkdir(exist_ok=True)
+    si, sn = (int(x) for x in a.shard.split("/"))
     for strategy in a.strategies.split(","):
-        todo = [(k, f, s) for k, (f, s) in enumerate(seq) if (strategy, k) not in done]
+        todo = [(k, f, s) for k, (f, s) in enumerate(seq) if (strategy, k) not in done and k % sn == si]
         if not todo:
             continue
         print(f"== {strategy}: {len(todo)} trials", flush=True)
-        pl = Plane(strategy, a.port, tmp)
+        pl = Plane(strategy, a.port, tmp, f"{strategy}-s{si}" if sn > 1 else strategy)
         try:
-            if a.quiet_s > 0 and len(todo) == len(seq):  # fresh strategy run: measure false alarms first
+            full = len(seq) // sn + (len(seq) % sn > 0)
+            if a.quiet_s > 0 and si == 0 and len(todo) == full:  # fresh strategy run: measure false alarms first
                 q = quiet(pl, strategy, a.quiet_s)
                 new = not qpath.exists()
                 with qpath.open("a", newline="") as f:

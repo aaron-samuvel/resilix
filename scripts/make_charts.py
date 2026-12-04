@@ -63,7 +63,9 @@ def summarise(df: pd.DataFrame, quiet: pd.DataFrame) -> dict:
             "user_failed_per_trial": r(pd.to_numeric(d.user_failed, errors="coerce").mean(), 1),
             "llm_calls": int(len(llm)),
             "llm_ms_median": r(llm.median(), 0) if len(llm) else None,
-            "llm_valid_rate": r(b(d.llm_valid)[d.llm_valid.astype(str) != ""].mean()) if len(llm) else None,
+            "llm_valid_rate": r(b(d.llm_valid)[pd.to_numeric(d.llm_ms, errors="coerce").notna()].mean())
+            if len(llm)
+            else None,
             "statuses": d.status.value_counts().to_dict(),
         }
         for f in FAULTS:

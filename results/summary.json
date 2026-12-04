@@ -1,0 +1,366 @@
+{
+  "strategies": {
+    "none": {
+      "label": "no healing",
+      "trials": 48,
+      "detection_rate": 1.0,
+      "false_alarms": 0,
+      "quiet_minutes": 2.0,
+      "mttd_s_mean": 1.45,
+      "mttd_s_median": 1.25,
+      "top1": 1.0,
+      "top3": 1.0,
+      "recovery_rate": 0.0,
+      "remediation_success": null,
+      "first_action_correct": null,
+      "actions_per_incident": 0.0,
+      "mttr_s_mean": null,
+      "mttr_s_median": null,
+      "mttr_s_p90": null,
+      "user_requests": 21406,
+      "user_failed": 9469,
+      "user_failed_per_trial": 197.3,
+      "llm_calls": 0,
+      "llm_ms_median": null,
+      "llm_valid_rate": null,
+      "statuses": {
+        "diagnosing": 48
+      }
+    },
+    "rules": {
+      "label": "rule-based",
+      "trials": 48,
+      "detection_rate": 1.0,
+      "false_alarms": 0,
+      "quiet_minutes": 2.0,
+      "mttd_s_mean": 1.8,
+      "mttd_s_median": 1.87,
+      "top1": 1.0,
+      "top3": 1.0,
+      "recovery_rate": 1.0,
+      "remediation_success": 1.0,
+      "first_action_correct": 0.833,
+      "actions_per_incident": 1.17,
+      "mttr_s_mean": 10.51,
+      "mttr_s_median": 9.43,
+      "mttr_s_p90": 19.17,
+      "user_requests": 4162,
+      "user_failed": 999,
+      "user_failed_per_trial": 20.8,
+      "llm_calls": 0,
+      "llm_ms_median": null,
+      "llm_valid_rate": null,
+      "statuses": {
+        "resolved": 48
+      }
+    },
+    "llm": {
+      "label": "AI (LLM)",
+      "trials": 48,
+      "detection_rate": 1.0,
+      "false_alarms": 0,
+      "quiet_minutes": 2.0,
+      "mttd_s_mean": 1.68,
+      "mttd_s_median": 1.61,
+      "top1": 1.0,
+      "top3": 1.0,
+      "recovery_rate": 1.0,
+      "remediation_success": 1.0,
+      "first_action_correct": 1.0,
+      "actions_per_incident": 1.0,
+      "mttr_s_mean": 18.81,
+      "mttr_s_median": 18.92,
+      "mttr_s_p90": 21.61,
+      "user_requests": 7220,
+      "user_failed": 2095,
+      "user_failed_per_trial": 43.6,
+      "llm_calls": 48,
+      "llm_ms_median": 9684.0,
+      "llm_valid_rate": 1.0,
+      "statuses": {
+        "resolved": 48
+      }
+    },
+    "hybrid": {
+      "label": "hybrid (rules + LLM)",
+      "trials": 48,
+      "detection_rate": 1.0,
+      "false_alarms": 0,
+      "quiet_minutes": 2.0,
+      "mttd_s_mean": 1.86,
+      "mttd_s_median": 1.92,
+      "top1": 1.0,
+      "top3": 1.0,
+      "recovery_rate": 1.0,
+      "remediation_success": 1.0,
+      "first_action_correct": 1.0,
+      "actions_per_incident": 1.0,
+      "mttr_s_mean": 13.11,
+      "mttr_s_median": 12.14,
+      "mttr_s_p90": 19.3,
+      "user_requests": 5273,
+      "user_failed": 1251,
+      "user_failed_per_trial": 26.1,
+      "llm_calls": 24,
+      "llm_ms_median": 8464.0,
+      "llm_valid_rate": 1.0,
+      "statuses": {
+        "resolved": 48
+      }
+    }
+  },
+  "per_fault": {
+    "crash": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 1.21,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 360.8
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.54,
+        "mttr_s_median": 8.55,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 16.1
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.28,
+        "mttr_s_median": 15.8,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 57.4
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.9,
+        "mttr_s_median": 9.02,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 20.9
+      }
+    },
+    "latency": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 2.11,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 0.0
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.19,
+        "mttr_s_median": 10.21,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 7.1
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.13,
+        "mttr_s_median": 19.52,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 6.0
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.56,
+        "mttr_s_median": 18.85,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 6.2
+      }
+    },
+    "error_burst": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 1.15,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 187.5
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.87,
+        "mttr_s_median": 9.54,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 13.2
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.87,
+        "mttr_s_median": 18.48,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 45.4
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.01,
+        "mttr_s_median": 18.51,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 50.1
+      }
+    },
+    "memory_leak": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 1.96,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 1.8
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.0,
+        "mttr_s_median": 6.08,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 0.0
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 2.02,
+        "mttr_s_median": 19.28,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 0.0
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.99,
+        "mttr_s_median": 6.04,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 0.0
+      }
+    },
+    "dependency_down": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 1.01,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 301.4
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.15,
+        "mttr_s_median": 19.24,
+        "first_action_correct": 0.0,
+        "user_failed_per_trial": 73.2
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.12,
+        "mttr_s_median": 20.09,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 77.2
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.2,
+        "mttr_s_median": 18.48,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 63.2
+      }
+    },
+    "bad_config": {
+      "none": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 0.0,
+        "mttd_s_median": 0.62,
+        "mttr_s_median": null,
+        "first_action_correct": null,
+        "user_failed_per_trial": 332.2
+      },
+      "rules": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.29,
+        "mttr_s_median": 8.23,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 15.1
+      },
+      "llm": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.23,
+        "mttr_s_median": 18.59,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 75.9
+      },
+      "hybrid": {
+        "trials": 8,
+        "detected": 1.0,
+        "top1": 1.0,
+        "recovered": 1.0,
+        "mttd_s_median": 1.9,
+        "mttr_s_median": 8.9,
+        "first_action_correct": 1.0,
+        "user_failed_per_trial": 15.9
+      }
+    }
+  }
+}
