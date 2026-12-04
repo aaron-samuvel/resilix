@@ -167,8 +167,9 @@ class LLMDiagnoser:
 
     name = "llm"
 
-    def __init__(self, base_url: str, model: str, timeout_s: float = 40.0, hybrid: bool = False):
+    def __init__(self, base_url: str, model: str, timeout_s: float = 40.0, hybrid: bool = False, transport=None):
         self.base_url, self.model, self.timeout, self.hybrid = base_url.rstrip("/"), model, timeout_s, hybrid
+        self.transport = transport  # tests inject an httpx.MockTransport
         self.rules = RuleDiagnoser()
         self.calls = {"ok": 0, "invalid": 0, "error": 0}
 
@@ -177,7 +178,7 @@ class LLMDiagnoser:
         t = time.time()
         meta = {"model": self.model, "ms": None, "valid": False, "raw": None, "error": None}
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as c:
+            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as c:
                 r = await c.post(
                     f"{self.base_url}/api/chat",
                     json={
