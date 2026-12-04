@@ -1,0 +1,257 @@
+{
+  "passed": 49,
+  "total": 50,
+  "at": "2026-12-04T12:21:32-0500",
+  "checks": [
+    {
+      "feature": "invalid config refuses to start (exit 2, clear message)",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "feature": "probes /live /ready /health",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "auth: no key -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "auth: wrong key -> 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "auth: viewer can read (Bearer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "auth: viewer cannot write -> 403",
+      "ok": true,
+      "detail": "{'error': 'this API key is read-only (viewer)'}"
+    },
+    {
+      "feature": "request body limit -> 413",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "bad JSON -> 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "dependency graph discovered from traces",
+      "ok": true,
+      "detail": "[('gateway', 'inventory'), ('gateway', 'orders'), ('orders', 'inventory'), ('orders', 'payments')]"
+    },
+    {
+      "feature": "dashboard served",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "playbook lists only whitelisted actions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "auto-heal crash on payments: detected, localised, restart verified",
+      "ok": true,
+      "detail": "resolved top=payments restart(payments)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=8.01"
+    },
+    {
+      "feature": "auto-heal bad_config on inventory: detected, localised, rollback_config verified",
+      "ok": true,
+      "detail": "resolved top=inventory rollback_config(inventory)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=7.0"
+    },
+    {
+      "feature": "auto-heal memory_leak on orders: detected, localised, clear_cache verified",
+      "ok": true,
+      "detail": "resolved top=orders clear_cache(orders)\u2713 diag=hybrid: rules (known signature, LLM not needed) mttr=4.0"
+    },
+    {
+      "feature": "auto-heal error_burst on gateway: detected, localised, restart verified",
+      "ok": true,
+      "detail": "resolved top=gateway restart(gateway)\u2713 diag=hybrid: llm mttr=14.0"
+    },
+    {
+      "feature": "auto-heal latency on orders: detected, localised, restart verified",
+      "ok": true,
+      "detail": "resolved top=orders restart(orders)\u2713 diag=hybrid: llm mttr=15.0"
+    },
+    {
+      "feature": "auto-heal dependency_down on payments: detected, localised, circuit_break verified",
+      "ok": true,
+      "detail": "resolved top=payments circuit_break(payments)\u2713 diag=hybrid: llm mttr=17.0"
+    },
+    {
+      "feature": "hybrid: LLM consulted for ambiguous signatures, skipped for known ones",
+      "ok": true,
+      "detail": "{'llm_skipped': 3, 'llm_ok': 3}"
+    },
+    {
+      "feature": "auto-heal crash on inventory",
+      "ok": true,
+      "detail": "restart(inventory)\u2713"
+    },
+    {
+      "feature": "cooldown: restart(inventory) skipped while cooling down",
+      "ok": true,
+      "detail": "['detected', 'diagnosing', 'diagnosed', 'skipped', 'action_started', 'action_not_verified', 'escalated']"
+    },
+    {
+      "feature": "failed reversible action is undone, next candidate tried / escalated",
+      "ok": true,
+      "detail": "escalated scale(inventory)\u2717"
+    },
+    {
+      "feature": "dry_run: plan proposed, nothing executed",
+      "ok": true,
+      "detail": "proposed"
+    },
+    {
+      "feature": "chaos clear closes the open incident",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "approval: waits, CLI reject -> rejected, no action taken",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "approval: approve -> remediated",
+      "ok": true,
+      "detail": "rollback_config(orders)\u2713"
+    },
+    {
+      "feature": "approve on non-waiting incident -> 409",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "mode off: detected but no action, service stays down",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "manual scale -> 2 instances",
+      "ok": true,
+      "detail": "{'action': 'scale', 'service': 'inventory', 'params': {}, 'ok': True, 'detail': {'replicas': [7603, 7611]}}"
+    },
+    {
+      "feature": "manual throttle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "circuit_break on a non-external dependency rejected",
+      "ok": false,
+      "detail": "{'action': 'circuit_break', 'service': 'orders', 'params': {'dependency': 'payments'}, 'ok': True, 'detail': {'result': {'7602': {'breakers': ['payments']}}}}"
+    },
+    {
+      "feature": "arbitrary action rejected (whitelist)",
+      "ok": true,
+      "detail": "{'error': \"unknown action 'exec'; allowed: ['circuit_break', 'clear_cache', 'restart', 'rollback_config', 'scale', 'throttle']\"}"
+    },
+    {
+      "feature": "unknown service rejected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "chaos clear restores replicas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "CLI status",
+      "ok": true,
+      "detail": "mode=auto diagnoser=hybrid tick=218\nservice    up     inst    rps    err   p95 ms  rss MB  anomalies\ngateway    yes     "
+    },
+    {
+      "feature": "CLI incidents",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "CLI respects viewer role (exit 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "CLI inject + clear",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "CLI audit --verify",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "audit chain verifies",
+      "ok": true,
+      "detail": "{'ok': True, 'entries': 92, 'head': 'e9ca41882baa4e3fd7a7109e5359d06e72af48d7cc8a1fd6a429365080154a05'}"
+    },
+    {
+      "feature": "audit records chaos, diagnosis, actions, approvals, mode changes",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "feature": "Prometheus metrics",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "graceful shutdown: in-flight request completes, exit clean",
+      "ok": true,
+      "detail": "({'r': 200}, -15)"
+    },
+    {
+      "feature": "graceful shutdown: all child services stopped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "structured JSON logs",
+      "ok": true,
+      "detail": "35"
+    },
+    {
+      "feature": "LLM unreachable -> rules fallback still heals",
+      "ok": true,
+      "detail": "llm failed -> rules fallback"
+    },
+    {
+      "feature": "hourly action budget enforced (429)",
+      "ok": true,
+      "detail": "[200, 200, 429, 429]"
+    },
+    {
+      "feature": "no API keys: localhost writes allowed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "incidents persist across restart (SQLite)",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "feature": "audit chain continues across restart",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "feature": "ENABLE_CHAOS=false -> chaos endpoints 403",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

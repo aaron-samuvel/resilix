@@ -213,7 +213,7 @@ flowchart TB
   Any parse error, unknown class, timeout or HTTP error falls back to the rules. The settings are temperature 0,
   JSON format, 120 output tokens, and the model stays loaded (`keep_alive`).
 * **Playbook whitelist.** There are six action types. No shell is ever invoked, and parameters are bounded:
-  dependency must be the service's own external dependency, rps must be in 0.5–1000, and replicas are capped at 3.
+  the breaker dependency must be a direct callee or the service's own external dependency, rps must be in 0.5–1000, and replicas are capped at 3.
 
 ## 6. Chaos faults (ground truth only here)
 
