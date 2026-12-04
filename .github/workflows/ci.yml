@@ -1,0 +1,56 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check resilix scripts tests && ruff format --check resilix scripts tests
+      - name: Unit tests
+        run: pytest -q --ignore=tests/test_integration.py
+      - name: Integration tests (real services, real faults, real healing loop)
+        run: pytest -q tests/test_integration.py
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build -t resilix:ci .
+      - name: Smoke test (probes, auth, crash -> detected -> restarted -> verified, graceful stop)
+        run: |
+          docker run -d --name rx -p 7100:7100 -e API_KEYS=ci-admin-key-123:admin -e WARMUP_TICKS=5 resilix:ci
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:7100/ready && break; sleep 1; done
+          curl -fs http://127.0.0.1:7100/live
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:7100/api/status)" = 401
+          H='Authorization: Bearer ci-admin-key-123'
+          for i in $(seq 1 30); do curl -s -H "$H" http://127.0.0.1:7100/health | grep -q '"warmed_up":true' && break; sleep 1; done
+          sleep 3
+          curl -fs -H "$H" -H 'content-type: application/json' -X POST http://127.0.0.1:7100/api/chaos/inject \
+            -d '{"fault":"crash","service":"payments"}'
+          for i in $(seq 1 45); do
+            curl -s -H "$H" 'http://127.0.0.1:7100/api/incidents?limit=1' > /tmp/i.json
+            grep -q '"status":"resolved"' /tmp/i.json && break; sleep 1
+          done
+          cat /tmp/i.json; echo
+          grep -q '"status":"resolved"' /tmp/i.json
+          grep -q '"action":"restart"' /tmp/i.json
+          curl -fs -H "$H" http://127.0.0.1:7100/api/audit/verify | grep -q '"ok":true'
+          docker stop -t 25 rx
+          docker logs rx 2>&1 | grep -q "Resilix stopped"
+      - name: Invalid config refuses to start
+        run: |
+          if docker run --rm -e MODE=yolo resilix:ci; then echo "should have failed"; exit 1; fi

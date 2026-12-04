@@ -1,0 +1,11 @@
+.venv
+.git
+data
+logs
+results
+site
+tests
+docs
+.env
+__pycache__
+*.pyc

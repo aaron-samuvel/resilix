@@ -1,1 +1,171 @@
-<html><body>dashboard</body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resilix · dashboard</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--fg:#e6edf3;--mut:#8b949e;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;gap:14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header .mut{color:var(--mut)}
+select,input,button{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.ok{border-color:var(--ok)}button.bad{border-color:var(--bad)}
+main{display:grid;grid-template-columns:minmax(380px,1.1fr) 1fr;gap:16px;padding:16px 20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+svg text{fill:var(--fg);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:10px}.tile b{font-size:15px}
+.tile.bad{border-color:var(--bad)}.tile.warn{border-color:var(--warn)}
+.kv{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}.kv span:last-child{color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr.sel{background:#1f2937}tr:hover{cursor:pointer;background:#1c2330}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;border:1px solid var(--line)}
+.p-resolved{color:var(--ok);border-color:var(--ok)}.p-escalated,.p-failed{color:var(--bad);border-color:var(--bad)}
+.p-open,.p-diagnosing,.p-remediating,.p-awaiting_approval,.p-proposed{color:var(--warn);border-color:var(--warn)}
+.tl{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;max-height:340px;overflow:auto;background:#0b0f14;padding:10px;border-radius:6px}
+#err{color:var(--bad)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Resilix</h1><span class="mut">self-healing control plane</span>
+  <span>mode <select id="mode"><option>auto</option><option>approval</option><option>dry_run</option><option>off</option></select></span>
+  <span class="mut" id="meta"></span>
+  <span style="flex:1"></span>
+  <input id="key" type="password" placeholder="API key (optional)" size="22" autocomplete="off">
+  <span id="err"></span>
+</header>
+<main>
+  <section>
+    <div class="card"><h2>Service map (live traces)</h2><svg id="map" viewBox="0 0 560 300" width="100%"></svg></div>
+    <div class="card" style="margin-top:16px"><h2>Services</h2><div class="tiles" id="tiles"></div></div>
+    <div class="card" style="margin-top:16px" id="chaosCard"><h2>Chaos (fault injection)</h2>
+      <div class="row">
+        <select id="fault"><option>crash</option><option>latency</option><option>error_burst</option><option>memory_leak</option><option>dependency_down</option><option>bad_config</option></select>
+        <select id="fsvc"><option>gateway</option><option>orders</option><option>inventory</option><option selected>payments</option></select>
+        <button id="inject" class="bad">Inject</button><button id="clear">Clear all faults</button>
+        <span class="mut" id="chaosMsg"></span>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="card"><h2>Incidents</h2>
+      <table><thead><tr><th>id</th><th>opened</th><th>status</th><th>root cause</th><th>actions</th><th>s</th></tr></thead><tbody id="incs"></tbody></table>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Incident detail</h2>
+      <div class="row" id="approveRow" hidden><b>Awaiting approval:</b><span id="proposal"></span>
+        <button class="ok" id="approve">Approve</button><button class="bad" id="reject">Reject</button></div>
+      <div class="tl" id="detail">Select an incident.</div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const POS = {gateway:[70,150], orders:[260,70], inventory:[260,230], payments:[450,70], db:[450,230], bank:[530,150]};
+const EXT = [["orders","db"],["inventory","db"],["payments","bank"]];
+let selected = null, lastStatus = null;
+$("key").value = localStorage.getItem("resilix_key") || "";
+$("key").addEventListener("change", () => localStorage.setItem("resilix_key", $("key").value.trim()));
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function api(path, opts={}){
+  const k = $("key").value.trim(); const h = {"Content-Type":"application/json"};
+  if (k) h["Authorization"] = "Bearer " + k;
+  const r = await fetch(path, {...opts, headers:h});
+  const body = await r.json().catch(()=>({}));
+  if (!r.ok){ $("err").textContent = r.status + " " + (body.error || body.detail || ""); throw new Error(r.status); }
+  $("err").textContent = ""; return body;
+}
+const t = (ts) => ts ? new Date(ts*1000).toLocaleTimeString() : "-";
+function health(x){ if(!x) return "ok"; if(!x.probe_ok) return "bad"; return Object.keys(x.anomalies||{}).length ? "warn" : "ok"; }
+const COL = {ok:"#3fb950", warn:"#d29922", bad:"#f85149"};
+function drawMap(st){
+  const g = []; const edges = {};
+  for (const e of st.graph) edges[e.from+">"+e.to] = e;
+  const pairs = [["gateway","orders"],["gateway","inventory"],["orders","inventory"],["orders","payments"]];
+  for (const [a,b] of pairs){
+    const e = edges[a+">"+b] || {calls:0, errors:0}; const [x1,y1]=POS[a],[x2,y2]=POS[b];
+    const er = e.calls ? e.errors/e.calls : 0;
+    g.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${er>0.05?COL.bad:"#3a4250"}" stroke-width="${1.5+Math.min(4,Math.log10(1+e.calls))}" marker-end="url(#arr)"/>`);
+    g.push(`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" text-anchor="middle" style="fill:#8b949e;font-size:10px">${e.calls} calls${e.errors?" · "+e.errors+" err":""}</text>`);
+  }
+  for (const [a,b] of EXT){const [x1,y1]=POS[a],[x2,y2]=POS[b];
+    g.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3a4250" stroke-dasharray="4 4"/>`);}
+  for (const [n,[x,y]] of Object.entries(POS)){
+    const ext = n==="db"||n==="bank"; const s = st.services[n];
+    const c = ext ? "#30363d" : COL[health(s)];
+    const susp = st.active_incident && st.active_incident.ranking && st.active_incident.ranking[0].service===n;
+    g.push(`<g><circle cx="${x}" cy="${y}" r="${ext?18:28}" fill="#0b0f14" stroke="${c}" stroke-width="${susp?5:3}"/>`+
+      `<text x="${x}" y="${y+4}" text-anchor="middle">${n}</text>`+
+      (s && s.instances>1 ? `<text x="${x}" y="${y+44}" text-anchor="middle" style="fill:#8b949e">×${s.instances}</text>`:"")+
+      (susp ? `<text x="${x}" y="${y-36}" text-anchor="middle" style="fill:#f85149">suspect</text>`:"")+`</g>`);
+  }
+  $("map").innerHTML = `<defs><marker id="arr" viewBox="0 0 10 10" refX="38" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#3a4250"/></marker></defs>` + g.join("");
+}
+function drawTiles(st){
+  $("tiles").innerHTML = Object.entries(st.services).map(([n,x])=>{
+    const h = health(x); const an = Object.keys(x.anomalies||{});
+    const f = (v,d=0)=> v==null ? "-" : Number(v).toFixed(d);
+    return `<div class="tile ${h==="ok"?"":h}"><b>${esc(n)}</b> <span class="pill" style="color:${COL[h]}">${x.probe_ok?"up":"DOWN"}</span>
+      <div class="kv"><span>instances</span><span>${x.instances_up}/${x.instances}</span></div>
+      <div class="kv"><span>rps</span><span>${f(x.rps,1)}</span></div>
+      <div class="kv"><span>errors</span><span>${f(100*(x.error_rate||0),1)}%</span></div>
+      <div class="kv"><span>p95</span><span>${f(x.p95_ms)} ms</span></div>
+      <div class="kv"><span>rss</span><span>${f(x.rss_mb)} MB</span></div>
+      <div class="kv"><span>config</span><span>v${x.config_version ?? "-"}</span></div>
+      <div style="color:var(--warn);font-size:12px;min-height:16px">${esc(an.join(", "))}</div></div>`;
+  }).join("");
+}
+async function refreshStatus(){
+  try{
+    const st = await api("/api/status"); lastStatus = st;
+    if (document.activeElement !== $("mode")) $("mode").value = st.mode;
+    $("meta").textContent = `diagnoser=${st.diagnoser} · tick ${st.tick}` + (st.chaos_active && Object.keys(st.chaos_active).length ? ` · chaos: ${JSON.stringify(st.chaos_active)}` : "");
+    drawMap(st); drawTiles(st);
+  }catch(e){}
+}
+function actStr(i){return (i.actions||[]).map(a=>`${a.action}${a.verified?"✓":"✗"}`).join(" › ") || "-";}
+async function refreshIncidents(){
+  try{
+    const d = await api("/api/incidents?limit=25");
+    $("incs").innerHTML = d.incidents.map(i=>{
+      const root = (i.diagnosis && i.diagnosis.service) || (i.ranking && i.ranking[0] && i.ranking[0].service) || "-";
+      return `<tr data-id="${esc(i.id)}" class="${i.id===selected?"sel":""}"><td>${esc(i.id)}</td><td>${t(i.opened_at)}</td>
+      <td><span class="pill p-${esc(i.status)}">${esc(i.status)}</span></td><td>${esc(root)}</td><td>${esc(actStr(i))}</td><td>${i.duration_s ?? ""}</td></tr>`;}).join("")
+      || `<tr><td colspan="6" class="mut">No incidents yet.</td></tr>`;
+    if (!selected && d.incidents.length) selected = d.incidents[0].id;
+    if (selected) showIncident(selected);
+  }catch(e){}
+}
+async function showIncident(id){
+  const i = await api("/api/incidents/" + encodeURIComponent(id));
+  const lines = [`${i.id}  status=${i.status}  mode=${i.mode}  diagnoser=${i.diagnoser}`, ""];
+  lines.push("ranking: " + (i.ranking||[]).map(r=>`${r.service} (${r.score})`).join(", "));
+  if (i.diagnosis){ lines.push(`diagnosis [${i.diagnosis.diagnoser}]: ${i.diagnosis.root_cause || ""}`);
+    if (i.diagnosis.explanation) lines.push("why: " + i.diagnosis.explanation);
+    if (i.diagnosis.fault_class) lines.push("fault class: " + i.diagnosis.fault_class);
+    lines.push("plan: " + (i.diagnosis.candidates||[]).map(c=>`${c.action}(${c.service}${c.params&&c.params.dependency?":"+c.params.dependency:""})`).join(" → ")); }
+  lines.push("", "timeline:");
+  const t0 = i.opened_at;
+  for (const e of i.timeline||[]){ const {t:ts, event, ...rest} = e;
+    lines.push(`+${(ts-t0).toFixed(1).padStart(5)}s  ${event}  ${Object.keys(rest).length?JSON.stringify(rest):""}`); }
+  $("detail").textContent = lines.join("\n");
+  const wait = i.status === "awaiting_approval";
+  $("approveRow").hidden = !wait;
+  if (wait && i.diagnosis) $("proposal").textContent = (i.diagnosis.candidates||[]).slice(0,1).map(c=>`${c.action} on ${c.service}`).join("");
+}
+$("incs").addEventListener("click", (ev)=>{const tr = ev.target.closest("tr[data-id]"); if(!tr) return; selected = tr.dataset.id; refreshIncidents();});
+$("approve").onclick = ()=> api(`/api/incidents/${selected}/approve`, {method:"POST"}).then(refreshIncidents);
+$("reject").onclick = ()=> api(`/api/incidents/${selected}/reject`, {method:"POST"}).then(refreshIncidents);
+$("mode").onchange = ()=> api("/api/mode", {method:"PUT", body: JSON.stringify({mode:$("mode").value})}).then(refreshStatus);
+$("inject").onclick = ()=> api("/api/chaos/inject", {method:"POST", body: JSON.stringify({fault:$("fault").value, service:$("fsvc").value})})
+  .then(r=>{$("chaosMsg").textContent = "injected " + r.fault + " on " + r.service; selected = null;}).catch(()=>{});
+$("clear").onclick = ()=> api("/api/chaos/clear", {method:"POST"}).then(()=>{$("chaosMsg").textContent = "cleared";}).catch(()=>{});
+api("/api/chaos").then(c=>{ if(!c.enabled) $("chaosCard").hidden = true; }).catch(()=>{});
+refreshStatus(); refreshIncidents(); setInterval(refreshStatus, 1500); setInterval(refreshIncidents, 3000);
+</script>
+</body>
+</html>

@@ -7,8 +7,14 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Resilix contributors" }]
 
+[project.scripts]
+resilix = "resilix.cli:main"
+
 [tool.setuptools]
 packages = ["resilix", "resilix.demo"]
+
+[tool.setuptools.package-data]
+resilix = ["static/*.html"]
 
 [tool.ruff]
 line-length = 120
@@ -20,4 +26,4 @@ ignore = ["E402", "B905"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-filterwarnings = ["ignore::DeprecationWarning"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore:Using `httpx`"]
