@@ -1,0 +1,8 @@
+# Runtime (control plane + demo services). Pinned versions tested on Linux (Python 3.12-3.13) via CI.
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+psutil==7.2.2

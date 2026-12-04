@@ -1,0 +1,23 @@
+[project]
+name = "resilix"
+version = "0.1.0"
+description = "Resilix: an AI-assisted self-healing control plane for microservices (detection, localisation, safe remediation, chaos testing)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Resilix contributors" }]
+
+[tool.setuptools]
+packages = ["resilix", "resilix.demo"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E402", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
