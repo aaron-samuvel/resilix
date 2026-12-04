@@ -1,8 +1,8 @@
 # Architecture
 
 Resilix is one Python process, the **control plane**. It supervises a small demo microservice system, watches
-it, and heals it through a closed MAPE-K loop. Everything runs as plain processes on one machine (about 450 MB
-RSS in total), so it fits an 8 GB laptop. Docker is optional.
+it, and heals it through a closed MAPE-K loop. Everything runs as plain processes on one machine (about 360 MB
+RSS measured for the control plane, four services and the load generator), so it fits an 8 GB laptop. Docker is optional.
 
 ## 1. Components
 

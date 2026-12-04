@@ -279,9 +279,9 @@ def main():
     r = c.post("/api/actions", json={"action": "throttle", "service": "gateway", "params": {"rps": 50}})
     check("manual throttle", r.status_code == 200 and r.json()["ok"])
     r = c.post(
-        "/api/actions", json={"action": "circuit_break", "service": "orders", "params": {"dependency": "payments"}}
+        "/api/actions", json={"action": "circuit_break", "service": "inventory", "params": {"dependency": "payments"}}
     )
-    check("circuit_break on a non-external dependency rejected", r.status_code == 400, r.json())
+    check("circuit_break on a service it does not call rejected", r.status_code == 400, r.json())
     r = c.post("/api/actions", json={"action": "exec", "service": "orders", "params": {"cmd": "rm -rf /"}})
     check("arbitrary action rejected (whitelist)", r.status_code == 400, r.json())
     r = c.post("/api/actions", json={"action": "restart", "service": "database"})

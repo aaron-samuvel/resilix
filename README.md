@@ -20,7 +20,7 @@ a short leash:
    detection rate, false alarms, MTTD, top-1/top-3 localisation, remediation success, MTTR and user-visible failed requests. It compares
    no healing, rule-based, LLM and hybrid strategies.
 
-It runs as **plain Python processes on an 8 GB laptop** (about 450 MB RAM for the whole demo system). Docker is optional.
+It runs as **plain Python processes on an 8 GB laptop** (about 360 MB RAM measured for the control plane, four services and the load generator). Docker is optional.
 
 ## Quick start
 
