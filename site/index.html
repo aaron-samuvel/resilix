@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resilix — AI-Driven Self-Healing for Microservices</title>
+<meta name="description" content="Resilix: an AI-driven self-healing framework for microservice architectures. Detection, trace-based root-cause localisation, safe whitelisted remediation with verification and rollback, and chaos testing. Runs on a laptop.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Open source · MIT · v0.1</p>
+    <h1>Resilix</h1>
+    <p class="sub">An AI-Driven Self-Healing Framework for Microservice Architectures</p>
+    <p class="lead">A control plane that <strong>detects</strong> failures from probes, metrics, traces and logs, <strong>localises</strong> the
+      root-cause service on the live call graph, <strong>diagnoses</strong> it with rules or a local LLM, and <strong>repairs</strong> it with a
+      small whitelisted playbook: restart, config rollback, scale, circuit-break, cache clear, throttle. Every action is verified and rolled back
+      if health does not recover. It runs as plain Python processes on an 8&nbsp;GB laptop.</p>
+    <p class="cta"><a class="btn" href="https://github.com/aaron-samuvel/resilix">View code on GitHub</a>
+      <a class="btn ghost" href="#results">Measured results</a> <a class="btn ghost" href="#replay">Incident replay</a>
+      <a class="btn ghost" href="https://aaron-samuvel.github.io/routelligence/">Companion: Routelligence</a>
+      <a class="btn ghost" href="https://aaron-samuvel.github.io/veracache/">Companion: VeraCache</a></p>
+    <div id="headline" class="stats"></div>
+  </div>
+</header>
+<main class="wrap">
+<section id="features">
+  <h2>Features</h2>
+  <div class="grid3">
+    <div class="card"><h3>Detection</h3><p>Robust EWMA z-scores (winsorised, frozen during incidents) with absolute floors on error rate, p95 latency, memory and
+      error-log rate. Also catches failing probes, memory growth slope and never-seen-before log templates (Drain-style).</p></div>
+    <div class="card"><h3>Root-cause localisation</h3><p>The call graph is built from trace spans. Errors are split into <em>self-originated</em> and
+      <em>propagated</em>, and latency into <em>exclusive</em> and inclusive, so the gateway that relays every failure isn't blamed for it.</p></div>
+    <div class="card"><h3>AI diagnosis, safely</h3><p>A local model (Ollama, llama3.2:3b) classifies the fault of the top suspect into one of six classes.
+      A fixed table maps classes to allowed actions. It runs commands only from the whitelist, and invalid answers fall back to rules.
+      Hybrid mode calls the LLM only for ambiguous signatures.</p></div>
+    <div class="card"><h3>Safe remediation</h3><p>Every action is verified: all services must stay clean for 3 ticks, and it fails fast after 10&nbsp;s.
+      Reversible actions are undone, then the next candidate is tried. Cooldowns, an hourly budget and a per-incident cap apply, plus
+      <code>auto</code>, <code>approval</code>, <code>dry_run</code> and <code>off</code> modes.</p></div>
+    <div class="card"><h3>Chaos module</h3><p>Crash, latency, error burst, memory leak, dependency down and bad config, on any demo service, from the API,
+      CLI or dashboard. Ground truth lives only in the chaos module; the healing loop never sees it.</p></div>
+    <div class="card"><h3>Operations</h3><p>A live dashboard (service map and incidents with approve/reject), a CLI, a REST API with admin and viewer keys,
+      a hash-chained audit log, Prometheus metrics, JSON logs, probes, graceful shutdown, strict config validation, SQLite migrations, Docker and CI.</p></div>
+  </div>
+</section>
+<section>
+  <h2>The problem</h2>
+  <p>In a microservice system one failing component shows up everywhere. A crashed payment service turns into 5xx errors at orders and at the
+    gateway. On-call engineers spend most of an incident working out <em>which</em> service is at fault and <em>what</em> safe fix to apply.
+    Kubernetes restarts a container whose probe fails, but it doesn't localise a cascade, roll back a bad config, or check that the fix worked.
+    AIOps research (AIOpsLab, RCACopilot, RCAgent) shows LLMs can help with diagnosis, and also that generated mitigations are often wrong.
+    Resilix closes the loop but keeps the AI on a short leash. It may <em>classify</em> but never <em>execute</em> anything outside a
+    validated playbook. Every step is measured.</p>
+</section>
+<section>
+  <h2>Architecture</h2>
+  <pre class="mermaid">
+flowchart LR
+  subgraph CP["Resilix control plane"]
+    COL[Collector<br/>probes · metrics · spans · logs] --> DET[Detector<br/>robust EWMA + floors]
+    DET --> LOC[Localiser<br/>trace graph · self vs propagated]
+    LOC --> DIA{Diagnoser<br/>rules · LLM · hybrid}
+    DIA --> PB[Playbook<br/>whitelist + validation]
+    PB --> VER[Verify · undo · next candidate]
+  end
+  PB --> SUP[Supervisor]
+  SUP --> GW[gateway] & OR[orders] & IN[inventory] & PA[payments]
+  GW --> OR --> PA
+  GW --> IN
+  OR --> IN
+  DIA -. JSON class .-> OL[(Ollama<br/>llama3.2:3b)]
+  CH[Chaos module] -. faults .-> PA
+  </pre>
+  <p class="note">The full design, with state machine, sequence diagram, scoring tables and security model, is in
+    <a href="https://github.com/aaron-samuvel/resilix/blob/main/docs/architecture.md">docs/architecture.md</a>. The research behind each decision is in
+    <a href="https://github.com/aaron-samuvel/resilix/blob/main/docs/research.md">docs/research.md</a>.</p>
+</section>
+<section id="results">
+  <h2>Measured results</h2>
+  <p>The evaluation injected faults into the real demo system, with real processes and real load, and let each strategy handle them:
+    <strong>no healing</strong>, <strong>rule-based</strong>, <strong>AI (LLM)</strong> and <strong>hybrid</strong>. Each strategy ran the same
+    seeded plan of trials (fault × target service) plus a fault-free period to count false alarms. Everything below is generated from
+    <code>results/trials.csv</code>.</p>
+  <div id="overall"></div>
+  <h3>Per fault type</h3>
+  <div id="perfault"></div>
+  <div class="charts">
+    <figure><img src="assets/overview.png" alt="overview"><figcaption>Detection, localisation, recovery and first-action accuracy per strategy.</figcaption></figure>
+    <figure><img src="assets/recovery_by_fault.png" alt="recovery"><figcaption>Share of trials recovered within 60 s, by fault.</figcaption></figure>
+    <figure><img src="assets/mttr_by_fault.png" alt="mttr"><figcaption>Median time from injection to verified recovery.</figcaption></figure>
+    <figure><img src="assets/user_failed_by_fault.png" alt="failed"><figcaption>Failed user requests per trial (load generator, ~8 req/s).</figcaption></figure>
+    <figure><img src="assets/mttd_by_fault.png" alt="mttd"><figcaption>Median time from injection to detection.</figcaption></figure>
+  </div>
+  <div class="card" id="caveats"><h3>Caveats</h3><ul>
+    <li>A small 4-service demo system on one machine, not a production cluster. The numbers describe this environment only.</li>
+    <li>The faults are synthetic and their types are known in advance. The rules and the LLM prompt were written with these six fault types in
+      mind, and the prompt was checked on a few smoke incidents that are not part of the evaluation. Novel faults would score lower.</li>
+    <li>Recovery is "all services clean for 3 ticks" as seen by Resilix's own detector. User-visible failures are counted independently by the load generator.</li>
+    <li>Failed requests are counted from injection until the incident ends or the 60 s trial timeout, so for "no healing" persistent faults are cut off at 60 s.</li>
+    <li>LLM latency is CPU-only (no GPU). A GPU would cut it substantially.</li>
+  </ul></div>
+</section>
+<section id="replay">
+  <h2>Incident replay</h2>
+  <p>Real incidents recorded during the evaluation, replayed from their timelines: detection, ranking, diagnosis, each action and its verification.</p>
+  <div class="controls filters"><select id="rsel"></select><button id="rplay">▶ Play</button> <span class="note" id="rmeta"></span></div>
+  <div class="replay">
+    <div class="card"><svg id="rmap" viewBox="0 0 520 260" width="100%"></svg><div id="rrank" class="note"></div></div>
+    <div class="card"><div id="rdiag"></div><div id="rtl" class="log"></div></div>
+  </div>
+</section>
+<section id="trials">
+  <h2>All trials</h2>
+  <div class="filters"><select id="fstrat"></select><select id="ffault"></select></div>
+  <div class="scroll" id="ttable"></div>
+</section>
+<section id="checks">
+  <h2>Live feature checks</h2>
+  <p>Run <code>scripts/live_feature_check.py</code> to exercise every feature against real processes: auth, modes, every fault, cooldown,
+    undo, budget, CLI, audit, metrics, graceful shutdown, persistence and LLM fallback.</p>
+  <div id="live"></div>
+</section>
+<section>
+  <h2>Quick start</h2>
+  <pre>git clone https://github.com/aaron-samuvel/resilix && cd resilix
+./scripts/setup.sh            # Windows: .\scripts\setup.ps1
+./scripts/run.sh              # Windows: .\scripts\run.ps1
+# open http://127.0.0.1:7100/dashboard and inject a fault, or:
+.venv/bin/python -m resilix.cli inject crash payments
+.venv/bin/python -m resilix.cli incidents
+# optional AI diagnosis: install Ollama, `ollama pull llama3.2:3b`, set DIAGNOSER=hybrid in .env</pre>
+</section>
+</main>
+<footer class="wrap">Resilix contributors · MIT licence · Everything on this page is generated from recorded runs in the repository.</footer>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+</script>
+<script src="app.js"></script>
+</body>
+</html>
