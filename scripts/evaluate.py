@@ -75,6 +75,8 @@ class Plane:
             "LOADGEN_RPS": "8",
             "API_KEYS": "",
             "COOLDOWN_S": "5",
+            # the hourly budget is a production guardrail; trials run back to back, so lift it here
+            "MAX_ACTIONS_PER_HOUR": "100000",
             "LOG_FORMAT": "json",
             **STRATEGIES[strategy],
         }
