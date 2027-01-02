@@ -1,5 +1,5 @@
 # One container: the control plane supervises the four demo services + load generator as child processes.
-FROM python:3.13-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     HOST=0.0.0.0 PORT=7100 RESILIX_DATA_DIR=/data LOG_FORMAT=json
 WORKDIR /app
